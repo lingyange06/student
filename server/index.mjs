@@ -417,6 +417,7 @@ async function handleHealth(res) {
   sendJson(res, 200, {
     ok: Boolean(process.env.DEEPSEEK_API_KEY),
     uptimeSec: Math.round(process.uptime()),
+    version: '0.1.0',
     model: MODEL,
     baseUrl: BASE_URL,
   })
