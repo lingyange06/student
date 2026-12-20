@@ -414,6 +414,7 @@ async function handleExport(res) {
 async function handleHealth(res) {
   sendJson(res, 200, {
     ok: Boolean(process.env.DEEPSEEK_API_KEY),
+    uptimeSec: Math.round(process.uptime()),
     model: MODEL,
     baseUrl: BASE_URL,
   })
