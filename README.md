@@ -76,3 +76,16 @@ flowchart LR
 | `/api/collect` | POST | 上报课堂战报 |
 | `/api/insights` | GET | 教研室聚合：金句、盲区、胜率 |
 | `/api/export-corpus` | GET | 导出 SFT 语料 JSONL |
+
+## 常见问题
+
+**页面显示「离线练习」？**
+服务端没配 `DEEPSEEK_API_KEY`，或 Key 无效。检查 `.env` 后 `docker compose up -d` 重启，
+访问 `/api/health` 确认 `ok` 为 `true`。
+
+**部署后打不开？**
+先在服务器本机 `curl http://127.0.0.1:5181/api/health`，通了再查云服务器安全组是否放行端口；
+`docker logs student --tail 50` 看容器日志。
+
+**课堂数据在哪？**
+`server/data/records.jsonl`，备份复制该文件即可；删除它等于清空教研室数据。
