@@ -45,3 +45,16 @@ test('教研室种子数据结构正确', () => {
   assert.ok(Array.isArray(seed.quotes) && seed.quotes.length > 0)
   assert.ok(Array.isArray(seed.blindSpots))
 })
+
+test('teachbackPrompt 截断过长输入且只保留最近例子', () => {
+  const out = teachbackPrompt({ title: 'x'.repeat(200), student: 'y'.repeat(50),
+    points: [{text:'a'.repeat(300),mastery:25},{text:'b',mastery:24},{text:'c',mastery:100}],
+    examples: ['1','2','3','4'] })
+  const data = JSON.parse(out.messages[1].content)
+  assert.equal(data.subject.length, 80)
+  assert.equal(data.student.length, 20)
+  assert.equal(data.points[0].idea.length, 180)
+  assert.equal(data.points[0].learned, true)
+  assert.equal(data.points[1].partial, true)
+  assert.deepEqual(data.examples, ['2','3','4'])
+})
