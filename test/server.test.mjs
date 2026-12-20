@@ -29,3 +29,19 @@ test('teachbackPrompt 按掌握度标记 learned / partial', () => {
   assert.deepEqual(data.points.map(p => [p.learned, p.partial]),
     [[true, false], [false, true], [false, false]])
 })
+
+import { readFileSync } from 'node:fs'
+
+test('每日课题数据完整且字段齐全', () => {
+  const daily = JSON.parse(readFileSync(new URL('../src/data/daily.json', import.meta.url), 'utf8'))
+  assert.ok(Array.isArray(daily) && daily.length >= 7)
+  for (const item of daily) {
+    assert.ok(item.topic && item.title && item.opening, JSON.stringify(item))
+  }
+})
+
+test('教研室种子数据结构正确', () => {
+  const seed = JSON.parse(readFileSync(new URL('../src/data/insight-examples.json', import.meta.url), 'utf8'))
+  assert.ok(Array.isArray(seed.quotes) && seed.quotes.length > 0)
+  assert.ok(Array.isArray(seed.blindSpots))
+})
