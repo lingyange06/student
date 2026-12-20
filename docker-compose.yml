@@ -13,3 +13,13 @@ services:
       DEEPSEEK_MODEL: "${DEEPSEEK_MODEL:-deepseek-flash}"
     volumes:
       - ./server/data:/app/server/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5181/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
