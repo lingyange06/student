@@ -53,6 +53,7 @@ function sendJson(res, status, data) {
     'Content-Type': 'application/json; charset=utf-8',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
+    'Cache-Control': 'no-store',
   })
   res.end(JSON.stringify(data))
 }
