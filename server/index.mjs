@@ -612,3 +612,11 @@ server.listen(PORT, process.env.HOST || undefined, () => {
   console.log(`AI 模式：${process.env.DEEPSEEK_API_KEY ? '已配置 Key' : '未配置 Key（自动离线 Mock）'} · 模型 ${MODEL}`)
   console.log(`数据资产：${RECORDS_FILE}`)
 })
+
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    console.log(`收到 ${signal}，正在优雅停机…`)
+    server.close(() => process.exit(0))
+    setTimeout(() => process.exit(0), 5000).unref()
+  })
+}
