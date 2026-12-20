@@ -1,0 +1,60 @@
+import type { Persona } from '../types'
+
+export const personas: Persona[] = [
+  {
+    id: 'aidai',
+    name: '阿呆',
+    title: '10 岁好奇宝宝',
+    tagline: '专业术语过敏体质，一听英文缩写就头晕。',
+    quote: '老师，这个词我好像在哪听过，但是完全不懂。',
+    traits: ['听到黑话会原地转圈晕倒', '必须用生活比喻才听得懂', '听懂了会大喊“哦——原来是这样！”'],
+    skin: '#FFDFC4',
+    skinShade: '#F5C7A5',
+    hair: '#4A3428',
+    hairShade: '#332319',
+    cloth: '#10B981',
+    clothShade: '#059669',
+    accent: '#047857',
+    accentSoft: '#ECFDF5',
+    cardBg: '#F4F4F5',
+  },
+  {
+    id: 'agang',
+    name: '阿杠',
+    title: '杠精学弟',
+    tagline: '你说啥他都要追一句“那万一呢？”',
+    quote: '道理我都懂，但万一……出问题怎么办？',
+    traits: ['专挑逻辑漏洞反问三连', '最烦没有边界的结论', '被真正说服时会别扭地点头'],
+    skin: '#FFD9B8',
+    skinShade: '#F2C09A',
+    hair: '#242831',
+    hairShade: '#15181F',
+    cloth: '#3B82F6',
+    clothShade: '#2563EB',
+    accent: '#2563EB',
+    accentSoft: '#EFF6FF',
+    cardBg: '#F4F4F5',
+  },
+  {
+    id: 'miaojang',
+    name: '喵酱',
+    title: '吃货跨界生',
+    tagline: '奶茶、火锅、点外卖，万物皆可类比。',
+    quote: '老师，能不能用点外卖帮我讲一遍？',
+    traits: ['比喻越香，开窍速度越快', '听不懂的时候肚子会叫', '吃货类比喻能拿到额外加分'],
+    skin: '#FFE1CC',
+    skinShade: '#F6C7AC',
+    hair: '#5B3B36',
+    hairShade: '#422A26',
+    cloth: '#F43F5E',
+    clothShade: '#E11D48',
+    accent: '#BE123C',
+    accentSoft: '#FFF1F2',
+    cardBg: '#F4F4F5',
+  },
+]
+
+export const personaMap = Object.fromEntries(personas.map((p) => [p.id, p])) as Record<
+  Persona['id'],
+  Persona
+>

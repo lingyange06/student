@@ -1,0 +1,9 @@
+[
+  { "topic": "make-ten", "student": "aidai", "title": "铅笔盒还差几支", "opening": "这个盒子能装 10 支笔，里面已经有 8 支。我手上还有 5 支，先放几支进去最好数？" },
+  { "topic": "compare-two-digits", "student": "agang", "title": "哪盒珠子多", "opening": "一盒写着 42，一盒写着 38。第二盒最后一个数字大，它里面的珠子就一定多吗？" },
+  { "topic": "read-the-hour", "student": "aidai", "title": "上学的闹钟", "opening": "闹钟的长针指 12，短针指 7。老师，我看到的是七点，还是十二点？" },
+  { "topic": "equal-sharing", "student": "miaojang", "title": "午休分饼干", "opening": "我们三个人分 6 块饼干，我拿 3 块，同桌拿 2 块，另一个拿 1 块。这样公平吗？" },
+  { "topic": "make-ten", "student": "miaojang", "title": "多出来的两支笔", "opening": "盒里有 8 支笔，桌上有 5 支。我拿了 2 支放进盒里，算成了 10 加 5。怎么多出两支了？" },
+  { "topic": "read-the-hour", "student": "agang", "title": "几点去踢球", "opening": "约好早上七点去踢球。我在纸钟上把长针拨到 12，短针该指哪里？" },
+  { "topic": "equal-sharing", "student": "aidai", "title": "野餐带了六块饼干", "opening": "篮里有 6 块饼干，我们三个人一起吃。怎么发，才能让大家都拿到一样多？" }
+]

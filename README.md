@@ -1,0 +1,55 @@
+# 笨蛋学生开窍了 · 备课桌
+
+一个「换你来当老师」的 AI 教学互动应用：选一个课题、挑一位同桌，
+走进课堂把知识点讲给学生听，学生会追问、复述，讲明白了才算开窍。
+
+## 功能
+
+- **备课桌**：课题目录 / 自拟课题、点名册选同桌、每日代课、教学手记
+- **课堂**：学生按人设提问与复述，讲解进度与考点解锁实时反馈
+- **教研室**：汇总历次课堂的金句、盲区与胜率，可导出语料（JSONL）
+- **AI / 离线双模式**：服务端配置 DeepSeek Key 时走真实模型；
+  未配置时自动回退离线 Mock，断网也能完整演示
+
+## 技术栈
+
+- 前端：React 18 + TypeScript + Vite + Tailwind CSS
+- 后端：Node.js 原生 HTTP 服务（`server/index.mjs`，零运行时依赖）
+  - 托管前端构建产物 `dist/`
+  - `/api/chat`、`/api/teachback`：DeepSeek 接口代理，Key 只存在服务端
+  - `/api/collect`、`/api/insights`、`/api/export-corpus`：课堂战报收录与聚合
+  - `/api/daily`：每日代课题；`/api/health`：AI 配置状态
+
+## 本地运行
+
+```bash
+npm ci
+cp .env.example .env   # 填入 DEEPSEEK_API_KEY；不填则离线模式
+npm run app            # 构建前端并启动服务，默认 http://localhost:5181
+```
+
+开发模式（前端热更新 + 接口代理）：
+
+```bash
+npm run dev
+```
+
+## Docker 部署
+
+```bash
+cp .env.example .env   # 填入 DEEPSEEK_API_KEY
+docker compose up -d --build
+# 访问 http://<服务器IP>:5181
+```
+
+课堂战报保存在 `server/data/records.jsonl`，已通过 volume 挂载持久化；
+`.env` 与该数据文件均被 `.gitignore` 排除，不会进入仓库。
+
+## 环境变量
+
+| 变量 | 说明 | 默认值 |
+| --- | --- | --- |
+| `DEEPSEEK_API_KEY` | DeepSeek API Key，不填为离线 Mock | 空 |
+| `DEEPSEEK_BASE_URL` | 接口地址 | `https://api.deepseek.com` |
+| `DEEPSEEK_MODEL` | 模型名 | `deepseek-flash` |
+| `PORT` | 服务端口 | `5181` |

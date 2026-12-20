@@ -1,0 +1,15 @@
+services:
+  student:
+    build: .
+    container_name: student
+    restart: unless-stopped
+    ports:
+      - "5181:5181"
+    environment:
+      PORT: "5181"
+      HOST: "0.0.0.0"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+      DEEPSEEK_BASE_URL: "${DEEPSEEK_BASE_URL:-https://api.deepseek.com}"
+      DEEPSEEK_MODEL: "${DEEPSEEK_MODEL:-deepseek-flash}"
+    volumes:
+      - ./server/data:/app/server/data

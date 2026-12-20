@@ -1,0 +1,15 @@
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=5181 HOST=0.0.0.0
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/server ./server
+COPY --from=build /app/src/data/insight-examples.json ./src/data/insight-examples.json
+EXPOSE 5181
+CMD ["node", "server/index.mjs"]
