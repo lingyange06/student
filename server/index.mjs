@@ -552,7 +552,7 @@ async function serveStatic(req, res, pathname) {
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin',
     })
-    res.end(file)
+    res.end(req.method === 'HEAD' ? undefined : file)
   } catch {
     res.writeHead(404)
     res.end('Not found')
