@@ -53,3 +53,26 @@ docker compose up -d --build
 | `DEEPSEEK_BASE_URL` | 接口地址 | `https://api.deepseek.com` |
 | `DEEPSEEK_MODEL` | 模型名 | `deepseek-flash` |
 | `PORT` | 服务端口 | `5181` |
+
+## 架构
+
+```mermaid
+flowchart LR
+  Browser[浏览器 React 应用] -->|/api/chat /api/teachback| Server[Node 服务端]
+  Browser -->|/api/collect /api/insights| Server
+  Server -->|HTTPS| DeepSeek[DeepSeek API]
+  Server --> Records[(server/data/records.jsonl)]
+  Server -.->|未配置 Key| Mock[离线 Mock 剧本]
+```
+
+## 接口一览
+
+| 接口 | 方法 | 说明 |
+| --- | --- | --- |
+| `/api/health` | GET | AI 配置状态、模型与运行时长 |
+| `/api/daily` | GET | 每日代课题 |
+| `/api/chat` | POST | 课堂对话代理（Key 只在服务端） |
+| `/api/teachback` | POST | 出师反考抽问 |
+| `/api/collect` | POST | 上报课堂战报 |
+| `/api/insights` | GET | 教研室聚合：金句、盲区、胜率 |
+| `/api/export-corpus` | GET | 导出 SFT 语料 JSONL |
