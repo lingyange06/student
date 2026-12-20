@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Classroom from './components/Classroom'
 import StartScreen from './components/StartScreen'
+import ErrorBoundary from './components/ErrorBoundary'
 import type { SessionConfig } from './types'
 import type { LessonBookmark } from './game/notebook'
 
@@ -24,10 +25,10 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'instant' })
     }, 145)
   }
-  return <div className={leaving ? 'page-exit' : ''}>
+  return <ErrorBoundary><div className={leaving ? 'page-exit' : ''}>
     <div key={lesson ? 'lesson' : 'desk'} className="page-enter">
       {lesson ? <Classroom session={lesson.session} bookmark={lesson.bookmark} onExit={() => navigate(null)} />
         : <StartScreen onStart={(session, bookmark) => navigate({ session, bookmark })} />}
     </div>
-  </div>
+  </div></ErrorBoundary>
 }
