@@ -5,6 +5,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 loadEnv(join(root, '.env'))
@@ -547,7 +548,14 @@ async function serveStatic(req, res, pathname) {
 
   try {
     const file = await readFile(filePath)
+    const etag = `W/"${createHash('sha1').update(file).digest('base64url').slice(0, 16)}"`
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag })
+      res.end()
+      return
+    }
     res.writeHead(200, {
+      ETag: etag,
       'Content-Type': MIME[extname(filePath).toLowerCase()] || 'application/octet-stream',
       'Cache-Control': filePath.endsWith('index.html') ? 'no-cache' : 'public, max-age=31536000, immutable',
       'X-Content-Type-Options': 'nosniff',
