@@ -1,0 +1,31 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { dailyLesson } from '../server/daily.mjs'
+import { teachbackPrompt } from '../server/teachback.mjs'
+
+test('dailyLesson 返回带日期与轮次上限的每日课题', () => {
+  const lesson = dailyLesson(new Date('2026-12-20T12:00:00Z'))
+  assert.equal(lesson.limit, 6)
+  assert.match(lesson.date, /^\d{4}-\d{2}-\d{2}$/)
+  assert.ok(lesson.title)
+})
+
+test('dailyLesson 同一天结果稳定', () => {
+  const a = dailyLesson(new Date('2026-12-20T01:00:00Z'))
+  const b = dailyLesson(new Date('2026-12-20T10:00:00Z'))
+  assert.equal(a.topic, b.topic)
+})
+
+test('teachbackPrompt 拒绝不合法的抽问请求', () => {
+  assert.equal(teachbackPrompt(null), null)
+  assert.equal(teachbackPrompt({ title: '分数', points: [] }), null)
+  assert.equal(teachbackPrompt({ title: '', points: [{text:'a',mastery:1},{text:'b',mastery:2},{text:'c',mastery:3}] }), null)
+})
+
+test('teachbackPrompt 按掌握度标记 learned / partial', () => {
+  const out = teachbackPrompt({ title: '分数', student: '阿呆', points: [
+    { text: '分子', mastery: 80 }, { text: '分母', mastery: 10 }, { text: '通分', mastery: 0 }] })
+  const data = JSON.parse(out.messages[1].content)
+  assert.deepEqual(data.points.map(p => [p.learned, p.partial]),
+    [[true, false], [false, true], [false, false]])
+})
