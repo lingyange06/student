@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 loadEnv(join(root, '.env'))
@@ -413,6 +414,19 @@ async function handleExport(res) {
 
 /* ------------------------------ AI 代理 ------------------------------ */
 
+// 公网部署时防止陌生人刷接口烧掉 AI 余额：单 IP 每分钟最多 60 次课堂请求，
+// 正常上课一轮一次请求，远低于上限，不会影响演示。
+const chatHits = new Map()
+function rateLimited(req) {
+  const ip = req.socket?.remoteAddress || 'unknown'
+  const now = Date.now()
+  const hits = (chatHits.get(ip) || []).filter((t) => now - t < 60000)
+  hits.push(now)
+  chatHits.set(ip, hits)
+  if (chatHits.size > 1000) chatHits.clear()
+  return hits.length > 60
+}
+
 async function handleHealth(res) {
   sendJson(res, 200, {
     ok: Boolean(process.env.DEEPSEEK_API_KEY),
@@ -424,6 +438,10 @@ async function handleHealth(res) {
 }
 
 async function handleChat(req, res, teachback = false) {
+  if (rateLimited(req)) {
+    sendJson(res, 429, { error: '请求太频繁，请稍后再试' })
+    return
+  }
   const apiKey = process.env.DEEPSEEK_API_KEY
   if (!apiKey) {
     sendJson(res, 503, { error: '服务端没有配置 DEEPSEEK_API_KEY，已回退离线模式' })
@@ -533,7 +551,15 @@ async function handleChat(req, res, teachback = false) {
 /* ------------------------------ 静态资源 ------------------------------ */
 
 async function serveStatic(req, res, pathname) {
-  let filePath = join(DIST, decodeURIComponent(pathname))
+  let decoded
+  try {
+    decoded = decodeURIComponent(pathname)
+  } catch {
+    res.writeHead(400)
+    res.end('Bad request')
+    return
+  }
+  let filePath = join(DIST, decoded)
   if (filePath !== DIST && !filePath.startsWith(DIST + sep)) {
     res.writeHead(403)
     res.end('Forbidden')
@@ -544,6 +570,13 @@ async function serveStatic(req, res, pathname) {
     const info = await stat(filePath)
     if (info.isDirectory()) filePath = join(filePath, 'index.html')
   } catch {
+    // 带扩展名的资源不存在时返回 404，避免把 index.html 当 JS/CSS 发给浏览器造成白屏；
+    // 无扩展名的前端路由才回退到 index.html
+    if (extname(decoded)) {
+      res.writeHead(404)
+      res.end('Not found')
+      return
+    }
     filePath = join(DIST, 'index.html')
   }
 
@@ -555,14 +588,21 @@ async function serveStatic(req, res, pathname) {
       res.end()
       return
     }
+    const type = MIME[extname(filePath).toLowerCase()] || 'application/octet-stream'
+    const compressible = /^(text\/|application\/json|image\/svg)/.test(type)
+    const useGzip =
+      compressible && file.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')
+    const body = useGzip ? gzipSync(file) : file
     res.writeHead(200, {
       ETag: etag,
-      'Content-Type': MIME[extname(filePath).toLowerCase()] || 'application/octet-stream',
+      'Content-Type': type,
       'Cache-Control': filePath.endsWith('index.html') ? 'no-cache' : 'public, max-age=31536000, immutable',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin',
+      Vary: 'Accept-Encoding',
+      ...(useGzip ? { 'Content-Encoding': 'gzip' } : {}),
     })
-    res.end(req.method === 'HEAD' ? undefined : file)
+    res.end(req.method === 'HEAD' ? undefined : body)
   } catch {
     res.writeHead(404)
     res.end('Not found')
