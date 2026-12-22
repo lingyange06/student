@@ -551,6 +551,8 @@ async function handleChat(req, res, teachback = false) {
 
 /* ------------------------------ 静态资源 ------------------------------ */
 
+const gzipCache = new Map()
+
 async function serveStatic(req, res, pathname) {
   let decoded
   try {
@@ -593,7 +595,15 @@ async function serveStatic(req, res, pathname) {
     const compressible = /^(text\/|application\/json|image\/svg)/.test(type)
     const useGzip =
       compressible && file.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')
-    const body = useGzip ? gzipSync(file) : file
+    let body = file
+    if (useGzip) {
+      body = gzipCache.get(etag)
+      if (!body) {
+        body = gzipSync(file)
+        if (gzipCache.size > 64) gzipCache.clear()
+        gzipCache.set(etag, body)
+      }
+    }
     res.writeHead(200, {
       ETag: etag,
       'Content-Type': type,
