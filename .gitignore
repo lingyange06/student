@@ -6,3 +6,6 @@ dist/
 server/data/*.jsonl
 *.log
 .DS_Store
+coverage/
+.vscode/
+.idea/
