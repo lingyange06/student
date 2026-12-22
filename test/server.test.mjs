@@ -64,3 +64,9 @@ test('dailyLesson 按北京时间划分日期', () => {
   const lesson = dailyLesson(new Date('2026-12-20T16:30:00Z'))
   assert.equal(lesson.date, '2026-12-21')
 })
+
+test('每日课题 topic 不重复', () => {
+  const daily = JSON.parse(readFileSync(new URL('../src/data/daily.json', import.meta.url), 'utf8'))
+  const topics = daily.map((d) => d.topic)
+  assert.equal(new Set(topics).size, topics.length)
+})
