@@ -58,3 +58,9 @@ test('teachbackPrompt 截断过长输入且只保留最近例子', () => {
   assert.equal(data.points[1].partial, true)
   assert.deepEqual(data.examples, ['2','3','4'])
 })
+
+test('dailyLesson 按北京时间划分日期', () => {
+  // UTC 16:30 = 北京时间次日 00:30，应已切换到新一天
+  const lesson = dailyLesson(new Date('2026-12-20T16:30:00Z'))
+  assert.equal(lesson.date, '2026-12-21')
+})
