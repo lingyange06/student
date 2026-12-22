@@ -65,7 +65,7 @@ async function readBody(req) {
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 65536) throw new Error('请求体太大')
+    if (size > 65536) { const e = new Error('请求体太大'); e.status = 413; throw e }
     chunks.push(chunk)
   }
   return Buffer.concat(chunks).toString('utf8')
@@ -180,8 +180,8 @@ async function handleCollect(req, res) {
   let body
   try {
     body = JSON.parse(await readBody(req))
-  } catch {
-    sendJson(res, 400, { error: '请求体不是合法 JSON' })
+  } catch (error) {
+    sendJson(res, error.status || 400, { error: error.status ? error.message : '请求体不是合法 JSON' })
     return
   }
 
