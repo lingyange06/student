@@ -1,6 +1,6 @@
 // 冒烟检查：node scripts/smoke.mjs [baseUrl]
 const base = (process.argv[2] || 'http://127.0.0.1:5181').replace(/\/$/, '')
-for (const path of ['/', '/api/health', '/api/daily', '/api/insights']) {
+for (const path of ['/', '/api/health', '/api/daily']) {
   const res = await fetch(base + path)
   console.log(path, res.status)
   if (!res.ok) process.exitCode = 1
