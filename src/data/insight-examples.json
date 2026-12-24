@@ -1,9 +1,0 @@
-{
-  "quotes": [
-    { "topicId": "make-ten", "topicTitle": "凑十法", "subject": "一年级数学", "personaName": "阿呆", "grade": "A", "quote": "8 支笔还差 2 支就能装满一盒。从旁边的 5 支里借来 2 支，桌上剩 3 支。满盒的 10 支加上它们，一共 13 支。" },
-    { "topicId": "compare-two-digits", "topicTitle": "比较两位数", "subject": "一年级数学", "personaName": "阿杠", "grade": "A", "quote": "把珠子每十颗装一袋。42 有四整袋，38 只有三整袋。等整袋一样多了，再去数散珠。" },
-    { "topicId": "read-the-hour", "topicTitle": "认识整时", "subject": "一年级数学", "personaName": "阿呆", "grade": "A", "quote": "先找长针，它指着 12，说明刚好是整点。再看短针，它指着 7，闹钟就该报七点了。" },
-    { "topicId": "equal-sharing", "topicTitle": "平均分", "subject": "二年级数学", "personaName": "喵酱", "grade": "A", "quote": "把 6 块饼干放在中间，每轮给三个人各发一块。发两轮盘子空了，数数每人都是两块，就分匀了。" }
-  ],
-  "blindSpots": []
-}
