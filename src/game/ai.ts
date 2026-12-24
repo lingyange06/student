@@ -5,6 +5,7 @@ import type {
   AiTagType,
   AiTurnResult,
   GameState,
+  FinalQuiz,
   HomeworkQuiz,
   Mood,
   SketchData,
@@ -401,4 +402,64 @@ export async function checkAiHealth(): Promise<{ online: boolean; model: string 
   } catch {
     return { online: false, model: '' }
   }
+}
+
+/** 结课总结的本地备用题：AI 不可用时，用本节三个要点拼三道选择题 */
+export function localFinalQuiz(topic: Topic): FinalQuiz[] {
+  return topic.points.map((point, index) => {
+    const others = topic.points.filter((_, i) => i !== index).map(p => p.text)
+    const options = [point.text, ...others]
+    const answer = index % 3
+    const rotated = [...options.slice(3 - answer), ...options.slice(0, 3 - answer)]
+    return {
+      question: `关于「${topic.title}」，下面哪一句是对的？`,
+      options: rotated,
+      answer,
+      explanation: point.text,
+    }
+  })
+}
+
+/** 结课后让 AI 现场出三道贴合本节要点的选择题 */
+export async function requestFinalQuiz(state: GameState): Promise<FinalQuiz[]> {
+  const points = state.topic.points.map((point, index) => `${index + 1}. ${point.text}`).join('\n')
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messages: [
+        {
+          role: 'system',
+          content: `你是出题助教。学生刚听懂了「${state.topic.title}」，请出 3 道选择题检验他，每道题对应一个考点，换一个新例子，不要照抄原题。
+要求：question 20~60 字；options 恰好 3 个，每个 4~30 字，只有一个正确，错误选项要像学生会犯的错；answer 是正确选项下标（0/1/2），三道题答案位置不要全一样；explanation 20~50 字，讲清为什么。
+${elementaryById.has(state.topic.id) ? '题目限于小学低年级：数字小、句子短，只考本节内容。' : ''}
+课题定义：${state.topic.official}
+三个考点：
+${points}
+只输出一个 JSON 数组，不要 markdown，不要解释：
+[{"question":"...","options":["...","...","..."],"answer":0,"explanation":"..."}]`,
+        },
+        { role: 'user', content: '请出 3 道结课选择题。' },
+      ],
+      maxTokens: 1600,
+    }),
+  })
+  const data = (await res.json().catch(() => null)) as { content?: string; error?: string } | null
+  if (!res.ok) throw new Error(data?.error || `本地代理返回 HTTP ${res.status}`)
+  if (!data?.content) throw new Error('本地代理没有返回内容')
+  const start = data.content.indexOf('[')
+  const end = data.content.lastIndexOf(']')
+  if (start < 0 || end <= start) throw new Error('模型没有按 JSON 出题')
+  const raw = JSON.parse(data.content.slice(start, end + 1)) as Array<Record<string, unknown>>
+  const quiz = (Array.isArray(raw) ? raw : []).flatMap(item => {
+    const question = typeof item.question === 'string' ? item.question.trim() : ''
+    const options = (Array.isArray(item.options) ? item.options : [])
+      .map(o => (typeof o === 'string' ? o.trim() : '')).filter(Boolean).slice(0, 3)
+    const answer = typeof item.answer === 'number' ? item.answer : -1
+    const explanation = typeof item.explanation === 'string' ? item.explanation.trim() : ''
+    return question && options.length === 3 && answer >= 0 && answer < 3 && explanation
+      ? [{ question, options, answer, explanation }] : []
+  }).slice(0, 3)
+  if (quiz.length < 3) throw new Error('AI 出的结课题不完整')
+  return quiz
 }

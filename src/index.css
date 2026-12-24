@@ -308,3 +308,28 @@ progress::-moz-progress-bar { background:var(--leaf) }
  .seat-heading b { font-size:15px }.seat-heading h3 { font-size:14px }.pair-ledger details p { font-size:11px }
  .pair-ledger progress,.seat-probe { margin:4px 0 }.pair-audience button { min-height:30px }
 }
+.summary-head { display:flex;align-items:center;gap:16px;border-block:1px solid var(--rule);padding:16px 0 }
+.summary-grade { width:52px;height:56px;display:grid;place-items:center;border:2px solid #50735c;color:var(--leaf);font:700 32px Georgia;transform:rotate(-4deg);flex:none }
+.summary-head h3 { font:700 21px/1.4 var(--serif) }
+.summary-head p { color:var(--soft);font-size:13px;margin-top:3px }
+.summary-block { padding:18px 0 4px;border-bottom:1px solid var(--rule) }
+.summary-block h4 { font:700 16px/1.5 var(--serif);margin-bottom:10px }
+.summary-block h4 small { color:var(--soft);font:400 12px sans-serif;margin-left:10px }
+.summary-points { list-style:none;display:grid;gap:8px }
+.summary-points li { display:flex;gap:9px;align-items:flex-start;font-size:15px;line-height:1.7 }
+.summary-points svg { color:var(--leaf);flex:none;margin-top:4px }
+.summary-official { margin:12px 0 14px;padding:12px 15px;background:#edf1e8;font-size:14px;line-height:1.8 }
+.summary-quote { font-size:14px;line-height:1.8;color:var(--soft);margin-bottom:12px }
+.summary-tips { margin:0 0 14px 18px;font-size:14px;line-height:1.9;color:var(--soft) }
+.quiz-loading { display:flex;align-items:center;gap:8px;color:var(--soft);font-size:14px;padding-bottom:16px }
+.quiz-item { padding-bottom:18px }
+.quiz-question { font-size:15px;line-height:1.7;font-weight:600;margin-bottom:9px }
+.quiz-options { display:grid;gap:7px }
+.quiz-option { display:flex;align-items:center;gap:10px;text-align:left;padding:10px 13px;border:1px solid var(--rule);background:var(--white);font-size:14px;line-height:1.6;border-radius:5px }
+.quiz-option span { width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;font-size:12px;flex:none }
+.quiz-option:hover:not(:disabled) { background:#eff1e8 }
+.quiz-option.right { border-color:#50735c;background:#edf1e8 }
+.quiz-option.wrong { border-color:#b0563a;background:#f7ece7 }
+.quiz-option svg { margin-left:auto;flex:none }
+.quiz-explain { margin-top:9px;font-size:14px;line-height:1.8;color:var(--soft) }
+.quiz-result { padding:12px 15px;background:#edf1e8;font-size:14px;margin-bottom:16px }

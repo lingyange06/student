@@ -75,6 +75,13 @@ export interface SketchData {
 }
 
 /** 出师反考：学生交上来的作业 */
+export interface FinalQuiz {
+  question: string
+  options: string[]
+  answer: number
+  explanation: string
+}
+
 export interface HomeworkQuiz {
   question: string
   studentAnswer: string

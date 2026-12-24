@@ -106,7 +106,6 @@ export default function Classroom({ session, bookmark, onExit }: Props) {
   const [panel, setPanel] = useState<ToolPanel | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
   const [failOpen, setFailOpen] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [thinking, setThinking] = useState(false)
   const [waitHint, setWaitHint] = useState<string | null>(null)
@@ -251,7 +250,7 @@ export default function Classroom({ session, bookmark, onExit }: Props) {
   }, [session, game, text, thinking, preparing, homeworkPassed, homework])
 
   useEffect(() => {
-    if (game.status === 'won' && homeworkPassed && report) setSaved(saveReport(report))
+    if (game.status === 'won' && homeworkPassed && report) saveReport(report)
   }, [game.status, homeworkPassed])
 
   const unlockedCount = game.unlocked.filter(Boolean).length
@@ -334,9 +333,6 @@ export default function Classroom({ session, bookmark, onExit }: Props) {
     },
     [],
   )
-
-  const handleFeedback = (rating: 'up' | 'down' | null, allowCollect: boolean) =>
-    postCollect(buildCollectPayload(rating, allowCollect))
 
   const toggleListening = () => {
     if (finished) {
@@ -559,7 +555,6 @@ export default function Classroom({ session, bookmark, onExit }: Props) {
     setPanel(null)
     setReportOpen(false)
     setFailOpen(false)
-    setSaved(false)
     setMarkComment('')
     setHomework(null)
     setHomeworkOpen(false)
@@ -570,12 +565,6 @@ export default function Classroom({ session, bookmark, onExit }: Props) {
     autoCollectedRef.current = false
   }
 
-  const handleSave = () => {
-    if (!report) return
-    const ok = saveReport(report)
-    setSaved(ok)
-    showToast(ok ? '战报已存入浏览器本地' : '保存失败：浏览器可能禁用了 localStorage')
-  }
 
   const assignment = session.assignment
   const lostStudent = game.seats?.find(s => s.status === 'lost')?.personaId ?? session.personaId
@@ -621,7 +610,7 @@ export default function Classroom({ session, bookmark, onExit }: Props) {
               disabled={finished || interactionLocked} onKeyDown={e => { if (!e.nativeEvent.isComposing && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
               placeholder={finished ? '这节课已经下课了。' : unlockedCount === 3 ? '把三个要点连起来，再讲一遍。' : '回应学生的疑问，从一个小例子讲起…'}/>
             <div className="composer-bottom"><button className="text-key" onClick={toggleListening} aria-pressed={listening} disabled={interactionLocked || finished}><Mic size={15}/>{listening ? '停止收音' : '语音输入'}</button>
-              <span>{text.length} / 500</span>{finished ? <button className="green-key" onClick={() => game.status === 'lost' ? restart() : homeworkPassed ? setReportOpen(true) : setHomeworkOpen(true)}>{game.status === 'lost' ? '再讲一次' : homeworkPassed ? '看课堂手记' : '批改作业'}</button> :
+              <span>{text.length} / 500</span>{finished ? <button className="green-key" onClick={() => game.status === 'lost' ? restart() : homeworkPassed ? setReportOpen(true) : setHomeworkOpen(true)}>{game.status === 'lost' ? '再讲一次' : homeworkPassed ? '看结课总结' : '批改作业'}</button> :
               <button className="green-key" onClick={send} disabled={interactionLocked || !text.trim()}>讲给学生听 <Send size={15}/></button>}</div>
           </div>
         </div></div>
@@ -661,12 +650,12 @@ export default function Classroom({ session, bookmark, onExit }: Props) {
       {report && reportOpen && (
         <ReportCard
           report={report}
-          saved={saved}
-          onSave={handleSave}
+          topic={topic}
+          game={game}
+          aiOnline={ai.status === 'online'}
           onRestart={restart}
           onExit={onExit}
           onClose={() => setReportOpen(false)}
-          onFeedback={handleFeedback}
         />
       )}
 
