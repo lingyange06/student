@@ -22,7 +22,7 @@ export default function HomeworkCheckModal({ quiz, loading, personaName, topicTi
       <h3 className="paper-label">题目</h3><p>{quiz.question}</p>
       <h3 className="paper-label">学生的作答</h3><blockquote className="paper-quote">{quiz.studentAnswer}</blockquote>
       {checked ? <section className="marking-result"><h3><Check size={17}/> 批改完成</h3><p>{quiz.trapPoint}</p><p>你的批语 · {comment}</p>
-        <button className="green-key" onClick={() => onPass(comment)}>收进教学手记</button></section> : <>
+        <button className="green-key" onClick={() => onPass(comment)}>完成批改</button></section> : <>
         <div className="judgment-keys">{[true,false].map(correct => <button key={String(correct)} className="paper-key" aria-pressed={judgment === correct} onClick={() => { setJudgment(correct); setTip('') }}>{correct ? '作答正确' : '需要订正'}</button>)}</div>
         <label className="paper-label" htmlFor="mark-comment">写一句批语</label><div className="reason-keys">{quiz.quickReasons.map(reason => <button key={reason} onClick={() => setComment(reason)}>+ {reason}</button>)}</div>
         <textarea className="mark-comment" id="mark-comment" value={comment} maxLength={120} onChange={e => setComment(e.target.value)} placeholder="写下理由，或选用上面的短评。" rows={2}/>

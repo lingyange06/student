@@ -199,55 +199,6 @@ export interface CollectPayload {
   savedAt?: string
 }
 
-export interface InsightTotals {
-  games: number
-  wins: number
-  winRate: number
-  quotes: number
-  corpus: number
-  ratingsUp: number
-}
-
-export interface InsightQuote {
-  topicId: string
-  topicTitle: string
-  subject: string
-  personaName: string
-  grade: string
-  quote: string
-}
-
-export interface InsightBlindSpot {
-  topicId: string
-  topicTitle: string
-  subject: string
-  pointText: string
-  avgTurn: number
-  stallRate: number
-  samples: number
-}
-
-export interface InsightTopic {
-  topicId: string
-  topicTitle: string
-  subject: string
-  topicKind: string
-  games: number
-  wins: number
-  winRate: number
-  quoteCount: number
-  topQuote?: InsightQuote | null
-}
-
-export interface Insights {
-  totals: InsightTotals
-  blindSpots: InsightBlindSpot[]
-  quotes: InsightQuote[]
-  topics: InsightTopic[]
-  seeded: boolean
-  updatedAt: string
-}
-
 /* ------------------------------ AI 回合结果 ------------------------------ */
 
 export type AiTagType = 'unlock' | 'metaphor' | 'jargon' | 'copy' | 'neutral'

@@ -1,14 +1,13 @@
 import { partnerFor } from '../game/deskmates'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, BookMarked, BookOpen, Bookmark, CalendarDays, Check, ChevronRight, CircleHelp, Clock3, GraduationCap, Candy, Layers, NotebookPen, Pencil, Trash2, Plus, Users } from 'lucide-react'
+import { ArrowRight, BookMarked, BookOpen, Bookmark, CalendarDays, Check, CircleHelp, Clock3, GraduationCap, Candy, Layers, Pencil, Trash2, Plus, Users } from 'lucide-react'
 import { personas, personaMap } from '../data/personas'
-import { topics, legacyTopics } from '../data/topics'
+import { topics } from '../data/topics'
 import { loadReports } from '../game/report'
 import { deleteBookmark, localAssignment, readBookmarks, type LessonBookmark } from '../game/notebook'
 import { useAiStatus } from '../hooks/useAiStatus'
-import type { InsightQuote, PersonaId, SessionConfig, Topic } from '../types'
+import type { PersonaId, SessionConfig, Topic } from '../types'
 import StudentAvatar from './StudentAvatar'
-import InsightsBoard from './InsightsBoard'
 import DeskDialog from './DeskDialog'
 
 const subjectArt: Record<string, { Icon: typeof Plus; art: string }> = {
@@ -20,7 +19,6 @@ const subjectArt: Record<string, { Icon: typeof Plus; art: string }> = {
 const characterNotes = { aidai: '听到术语就皱眉，爱问为什么。', agang: '一个反例，就能让他举起手。', miaojang: '讲到吃的，她总能接上话。' }
 
 export default function StartScreen({ onStart }: { onStart: (session: SessionConfig, bookmark?: LessonBookmark) => void }) {
-  const [view, setView] = useState<'desk' | 'notes'>('desk')
   const [topicId, setTopicId] = useState(topics[0].id)
   const [persona, setPersona] = useState<PersonaId>('aidai')
   const [mix, setMix] = useState(false)
@@ -32,7 +30,6 @@ export default function StartScreen({ onStart }: { onStart: (session: SessionCon
   const [customName, setCustomName] = useState('')
   const [raw, setRaw] = useState('')
   const [dialog, setDialog] = useState<'rules' | 'custom' | null>(null)
-  const [insights, setInsights] = useState(false)
   const [archive] = useState(loadReports)
   const [bookmarks, setBookmarks] = useState(readBookmarks)
   const [deleting, setDeleting] = useState<LessonBookmark | null>(null)
@@ -61,7 +58,7 @@ export default function StartScreen({ onStart }: { onStart: (session: SessionCon
     const observer = new IntersectionObserver(([entry]) => setShowStart(!entry.isIntersecting && entry.boundingClientRect.bottom < 0))
     observer.observe(el)
     return () => observer.disconnect()
-  }, [view])
+  }, [])
   const ai = useAiStatus()
   useEffect(() => {
     let active = true
@@ -94,21 +91,12 @@ export default function StartScreen({ onStart }: { onStart: (session: SessionCon
   function dailyStart() {
     launch({ personaId: daily.student as PersonaId, topicTitle: dailyTopic.title, topicKind: 'preset', topic: { ...dailyTopic, opening: daily.opening }, customRaw: '', assignment: daily, mix, partnerId: mix ? partnerFor(daily.student as PersonaId, daily.student === partner ? persona : partner) : undefined })
   }
-  function challenge(q: InsightQuote) {
-    setInsights(false)
-    const topic = [...topics, ...legacyTopics].find(t => t.id === q.topicId || t.title === q.topicTitle)
-    launch({ personaId: persona, topicTitle: q.topicTitle, topicKind: topic ? 'preset' : 'custom', topic: topic || null, customRaw: '', mix, partnerId: mix ? partner : undefined })
-  }
   return <div className="school">
     <header className="school-header"><div className="header-inner">
-      <button className="brand" onClick={() => setView('desk')}><span className="brand-mark"><BookOpen size={23}/></span>笨蛋学生开窍了</button>
-      <nav className="desk-nav" aria-label="主导航">
-        <button aria-current={view === 'desk' ? 'page' : undefined} onClick={() => setView('desk')}>备课桌</button>
-        <button aria-current={view === 'notes' ? 'page' : undefined} onClick={() => setView('notes')}>教学手记</button>
-      </nav><button className="help-link" aria-label="玩法说明" onClick={() => setDialog('rules')}><CircleHelp size={17}/> <span>玩法说明</span></button>
+      <button className="brand"><span className="brand-mark"><BookOpen size={23}/></span>笨蛋学生开窍了</button><button className="help-link" aria-label="玩法说明" onClick={() => setDialog('rules')}><CircleHelp size={17}/> <span>玩法说明</span></button>
     </div></header>
     <main className="desk-main">
-    {view === 'desk' ? <div className="section-enter" key="desk">
+    <div className="section-enter" key="desk">
       <section ref={hero} className="board-hero" aria-label="开始上课">
         <div className="board-copy"><h1>今天，换你<br/><span>来当老师。</span></h1>
           <p>挑一位学生，用自己的话，把一件事讲明白。</p>
@@ -157,13 +145,10 @@ export default function StartScreen({ onStart }: { onStart: (session: SessionCon
           </div>
         </aside>
       </div>
-    </div> : <section className="notes-page section-enter" key="notes"><div className="section-head"><h1>教学手记</h1><button className="text-key" onClick={() => setInsights(true)}><BookOpen size={16}/> 教研室 <ArrowRight size={15}/></button></div>
-      {archive.length ? <div className="notes-list">{archive.map(r => <details key={r.id}><summary><span className="grade-stamp">{r.grade}</span><span><strong>{r.topicTitle}</strong><small>{r.personaName} · {r.turns} 轮{r.assignmentMet ? ' · 代课达标' : ''}</small></span><time>{r.date}</time><ChevronRight size={16}/></summary><div className="note-body"><b>学生的复述</b><p>{r.recap || '这节课还没有留下复述。'}</p>{r.markedHomework && <><b>随堂作业</b><p>{r.markedHomework.question}</p><p>学生答 · {r.markedHomework.answer}</p><p>老师批 · {r.markedHomework.comment}</p><p>{r.markedHomework.reason}</p></>}{r.bestQuote && <><b>老师的讲解</b><p>{r.bestQuote}</p></>}</div></details>)}</div> :
-      <div className="empty-notes"><NotebookPen size={42} strokeWidth={1.3}/><h2>第一节课，从这里开始记。</h2><p>教会学生、批完作业，课堂里的复述和讲解就会留在这里。</p><button className="green-key" onClick={() => setView('desk')}>回备课桌 <ArrowRight size={16}/></button></div>}
-    </section>}
+    </div>
     <footer className="desk-footer"><span><GraduationCap size={15}/> 笨蛋学生开窍了</span><span>{ai.status === 'checking' ? '正在连接课堂' : ai.status === 'online' ? 'DeepSeek 已配置' : '离线练习'}</span></footer>
     </main>
-    {view === 'desk' && showStart && <div className="mobile-start"><span><strong>{title}</strong><small>{student}</small></span><button className="green-key" onClick={start}>上课 <ArrowRight size={16}/></button></div>}
+    {showStart && <div className="mobile-start"><span><strong>{title}</strong><small>{student}</small></span><button className="green-key" onClick={start}>上课 <ArrowRight size={16}/></button></div>}
     {dialog === 'custom' && <CustomForm name={customName} raw={raw} onClose={() => setDialog(null)} onSave={(name, material) => { setCustomName(name); setRaw(material); setTopicId('custom'); setDialog(null) }}/>}
     {dialog === 'rules' && <DeskDialog title="这节课怎么玩" onClose={() => setDialog(null)}><ol className="rule-list"><li><b>听听他哪里没懂</b><p>学生会带着一个具体疑问进教室。先回应他，也可以让他换个问法。</p></li><li><b>用一个例子讲明白</b><p>每门课有三个要点。讲过一轮后可以随堂抽问，听听学生能自己说出哪部分。</p></li><li><b>让学生把它们串起来</b><p>等他能复述整件事，再批改他交来的作业。每日代课另有六轮目标。</p></li></ol><button className="green-key" onClick={() => setDialog(null)}>知道了</button></DeskDialog>}
     {deleting && <DeskDialog title="删除这条续课记录？" onClose={() => setDeleting(null)}>
@@ -173,7 +158,6 @@ export default function StartScreen({ onStart }: { onStart: (session: SessionCon
         <button className="paper-key confirm-remove" onClick={confirmDelete}>确认删除</button></div>
     </DeskDialog>}
     {replacement && <DeskDialog title="换一节新课？" onClose={() => setReplacement(null)}><p>你将开始{replacement.assignment ? '每日代课' : ''}「{replacement.topicTitle}」，并替换「{bookmarks.find(b => Boolean(b.session.mix) === Boolean(replacement.mix))?.game.topic.title}」的续课记录。</p><div className="dialog-actions"><button className="paper-key" onClick={() => setReplacement(null)}>保留上次课堂</button><button className="green-key" onClick={() => onStart(replacement)}>开始新课</button></div></DeskDialog>}
-    {insights && <InsightsBoard onClose={() => setInsights(false)} onChallenge={challenge}/>}
   </div>
 }
 

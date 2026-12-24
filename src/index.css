@@ -66,7 +66,7 @@ dialog { color:inherit }
 .section-head { min-height:41px;margin-bottom:12px }
 .section-head h2,.conversation-heading h2 { display:flex;align-items:center;gap:10px;font:700 24px/1.4 var(--serif) }
 .section-head h2 svg { width:22px;height:22px;color:var(--leaf);stroke-width:1.7 }
-.side-note,.desk-footer,.subject-copy small,.assignment-meta,.notes-list small,.notes-list time,.room-title small,.student-entry small,.patience,.probe-note,.conversation-heading>span,.composer-bottom>span { font-size:12px;color:var(--soft) }
+.side-note,.desk-footer,.subject-copy small,.assignment-meta,.room-title small,.student-entry small,.patience,.probe-note,.conversation-heading>span,.composer-bottom>span { font-size:12px;color:var(--soft) }
 .syllabus { border-top:1px solid var(--rule) }
 .subject-entry { display:flex;align-items:center;border-bottom:1px solid var(--rule);padding-right:clamp(6px,1.5vw,15px) }
 .subject-row { flex:1;min-width:0;display:flex;align-items:center;gap:16px;text-align:left;padding:13px 15px }
@@ -107,18 +107,6 @@ dialog { color:inherit }
 .assignment button { display:inline-flex;align-items:center;gap:10px;margin-top:8px;min-height:30px;border-bottom:1px solid #868064;font-size:13px;font-weight:650 }
 .assignment button:hover { color:#846222 }
 .desk-footer { border-top:1px solid var(--rule);margin-top:35px;padding:15px 0 20px;display:flex;justify-content:space-between }
-.notes-page { min-height:66vh;padding-top:12px }
-.notes-page h1,.room-title h1 { font:700 clamp(32px,4vw,48px)/1.22 var(--serif) }
-.empty-notes { display:grid;justify-items:center;gap:17px;padding:70px 20px;border-block:1px solid var(--rule);text-align:center }
-.empty-notes h2,.dialog-paper h2 { font:700 25px/1.4 var(--serif) }
-.empty-notes p,.dialog-paper p,.note-body p { font-size:14px;line-height:1.8;color:var(--soft) }
-.notes-list summary { cursor:pointer;display:flex;align-items:center;gap:14px;border-top:1px solid var(--rule);padding:17px 3px;list-style:none }
-.notes-list summary time { margin-left:auto }
-.notes-list summary strong,.notes-list summary small { display:block }
-.notes-list summary strong { font:700 19px/1.6 var(--serif) }
-.grade-stamp { width:37px;height:40px;display:grid;place-items:center;border:1.5px solid #50735c;color:var(--leaf);font:700 24px Georgia;transform:rotate(-4deg) }
-.note-body { padding:0 0 20px 54px }
-.note-body b { display:block;margin:10px 0 2px;font-size:13px }
 .desk-dialog { margin:auto;width:min(460px,calc(100% - 32px));background:transparent;border:0;padding:0;max-height:90dvh }
 .desk-dialog::backdrop { background:#182c21a8 }
 .dialog-paper { background:var(--white);border-radius:7px;padding:25px;animation:sheet-in .2s ease }

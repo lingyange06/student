@@ -291,13 +291,13 @@ export default function ReportCard({
     <details className="report-fold"><summary>复习建议与课后反馈</summary>
       <ul>{report.blindSpots.map(spot => <li key={spot}>{spot}</li>)}</ul>
       <div className="judgment-keys">{(['up','down'] as const).map(v => <button key={v} className="paper-key" aria-pressed={rating === v} disabled={submitting} onClick={() => handleRate(v)}>{v === 'up' ? '这节课有帮助' : '还需改进'}</button>)}</div>
-      <label className="collect-choice"><input type="checkbox" disabled={submitting} checked={allowCollect} onChange={e => handleAllowChange(e.target.checked)}/> 将我的讲解和学生复述匿名收录到教研室</label>
+      <label className="collect-choice"><input type="checkbox" disabled={submitting} checked={allowCollect} onChange={e => handleAllowChange(e.target.checked)}/> 将我的讲解和学生复述匿名收录为课堂战报</label>
       {feedbackTip && <p role="status">{feedbackTip}</p>}
     </details>
     <div className="report-actions"><button className="paper-key" onClick={handleExportPoster}><Download size={15}/>导出手记图片</button>
       <button className="paper-key" onClick={onRestart}><RotateCcw size={15}/>再教一次</button>
       <button className="green-key" onClick={onExit}>回备课桌 <ArrowRight size={15}/></button></div>
-    {saved ? <p className="paper-meta">已存入本机的教学手记</p> : <button className="text-key" onClick={onSave}>重试保存手记</button>}
+    {saved ? <p className="paper-meta">已保存本节战报</p> : <button className="text-key" onClick={onSave}>重试保存战报</button>}
     {posterTip && <p role="status">{posterTip}</p>}
   </DeskDialog>
 }

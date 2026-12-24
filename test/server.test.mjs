@@ -40,11 +40,6 @@ test('每日课题数据完整且字段齐全', () => {
   }
 })
 
-test('教研室种子数据结构正确', () => {
-  const seed = JSON.parse(readFileSync(new URL('../src/data/insight-examples.json', import.meta.url), 'utf8'))
-  assert.ok(Array.isArray(seed.quotes) && seed.quotes.length > 0)
-  assert.ok(Array.isArray(seed.blindSpots))
-})
 
 test('teachbackPrompt 截断过长输入且只保留最近例子', () => {
   const out = teachbackPrompt({ title: 'x'.repeat(200), student: 'y'.repeat(50),
