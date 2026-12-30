@@ -40,7 +40,7 @@ docker compose up -d --build
 # 访问 http://<服务器IP>:5181
 ```
 
-课堂战报保存在 `server/data/records.jsonl`，已通过 volume 挂载持久化；
+课堂战报保存在 SQLite 数据库 `server/data/student.db`（Node 内置 node:sqlite，零依赖），已通过 volume 挂载持久化；旧版 records.jsonl 首次启动自动迁移；
 `.env` 与该数据文件均被 `.gitignore` 排除，不会进入仓库。
 
 ## 环境变量
@@ -58,7 +58,7 @@ docker compose up -d --build
 flowchart LR
   Browser[浏览器 React 应用] -->|/api/chat /api/teachback| Server[Node 服务端]
   Server -->|HTTPS| DeepSeek[DeepSeek API]
-  Server --> Records[(server/data/records.jsonl)]
+  Server --> Records[(SQLite 数据库 student.db)]
   Server -.->|未配置 Key| Mock[离线 Mock 剧本]
 ```
 

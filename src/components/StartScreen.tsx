@@ -60,6 +60,11 @@ export default function StartScreen({ onStart }: { onStart: (session: SessionCon
     return () => observer.disconnect()
   }, [])
   const ai = useAiStatus()
+  const [stats, setStats] = useState<{ lessons: number; winRate: number } | null>(null)
+  useEffect(() => {
+    fetch('/api/stats').then(r => r.ok ? r.json() : null)
+      .then(data => { if (data && typeof data.lessons === 'number') setStats(data) }).catch(() => {})
+  }, [])
   useEffect(() => {
     let active = true
     const load = () => {
@@ -146,7 +151,7 @@ export default function StartScreen({ onStart }: { onStart: (session: SessionCon
         </aside>
       </div>
     </div>
-    <footer className="desk-footer"><span><GraduationCap size={15}/> 笨蛋学生开窍了</span><span>{ai.status === 'checking' ? '正在连接课堂' : ai.status === 'online' ? 'DeepSeek 已配置' : '离线练习'}</span></footer>
+    <footer className="desk-footer"><span><GraduationCap size={15}/> 笨蛋学生开窍了{stats && stats.lessons > 0 ? ` · 数据库已收录 ${stats.lessons} 节课堂 · 教会率 ${stats.winRate}%` : ''}</span><span>{ai.status === 'checking' ? '正在连接课堂' : ai.status === 'online' ? 'DeepSeek 已配置' : '离线练习'}</span></footer>
     </main>
     {showStart && <div className="mobile-start"><span><strong>{title}</strong><small>{student}</small></span><button className="green-key" onClick={start}>上课 <ArrowRight size={16}/></button></div>}
     {dialog === 'custom' && <CustomForm name={customName} raw={raw} onClose={() => setDialog(null)} onSave={(name, material) => { setCustomName(name); setRaw(material); setTopicId('custom'); setDialog(null) }}/>}

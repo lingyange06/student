@@ -27,5 +27,5 @@ docker compose up -d --build
 
 ## 数据
 
-课堂战报保存在 `server/data/records.jsonl`，通过 volume 挂载，容器重建不丢失。
+课堂战报保存在 SQLite 数据库 `server/data/student.db`，通过 volume 挂载，容器重建不丢失；旧版 records.jsonl 首次启动自动迁移。
 备份时复制该文件即可。

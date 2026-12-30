@@ -1,7 +1,8 @@
 import { dailyLesson } from './daily.mjs'
+import { openDatabase } from './db.mjs'
 import { teachbackPrompt } from './teachback.mjs'
 import { createServer } from 'node:http'
-import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,7 +14,7 @@ loadEnv(join(root, '.env'))
 
 const DIST = join(root, 'dist')
 const DATA_DIR = join(root, 'server', 'data')
-const RECORDS_FILE = join(DATA_DIR, 'records.jsonl')
+const database = openDatabase(DATA_DIR)
 const PORT = Number(process.env.PORT || 5181)
 const BASE_URL = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '')
 const MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
@@ -74,66 +75,6 @@ async function readBody(req) {
 
 /* ------------------------------ 数据持久化 ------------------------------ */
 
-let records = []
-let loading = null
-
-async function ensureData() {
-  if (!loading) {
-    loading = (async () => {
-      await mkdir(DATA_DIR, { recursive: true })
-      try {
-        const raw = await readFile(RECORDS_FILE, 'utf8')
-        const map = new Map()
-        for (const line of raw.split(/\r?\n/)) {
-          if (!line.trim()) continue
-          try {
-            const rec = JSON.parse(line)
-            if (rec && typeof rec.id === 'string') map.set(rec.id, rec)
-          } catch {
-            /* 跳过损坏的行 */
-          }
-        }
-        records = [...map.values()]
-      } catch (error) {
-        if (error.code !== 'ENOENT') throw error
-        records = []
-      }
-    })().catch(error => { loading = null; throw error })
-  }
-  return loading
-}
-
-let saveChain = Promise.resolve()
-
-async function persistRecords() {
-  const body = records.map((rec) => JSON.stringify(rec)).join('\n')
-  const next = body ? `${body}\n` : ''
-  const tmp = `${RECORDS_FILE}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`
-  try {
-    await mkdir(DATA_DIR, { recursive: true })
-    // 唯一临时文件 + 原子替换：并发请求不会写坏同一个文件
-    await writeFile(tmp, next, 'utf8')
-    await rename(tmp, RECORDS_FILE)
-    return true
-  } catch (error) {
-    // 只读目录 / 文件被占用等环境下，持久化失败不能让整个课堂服务挂掉
-    console.warn(`[collect] 战报落盘失败，本次跳过持久化：${error?.code || error?.message || error}`)
-    try {
-      await rm(tmp, { force: true })
-    } catch {
-      /* 清理失败可忽略 */
-    }
-    return false
-  }
-}
-
-/** 串行写入队列：同一时刻只跑一个落盘任务，避免 /api/collect 并发时互相覆盖 */
-function saveRecords() {
-  const task = saveChain.then(() => persistRecords())
-  saveChain = task.catch(() => undefined)
-  return task
-}
-
 const str = (value, max) => String(value ?? '').trim().slice(0, max)
 const num = (value, min, max) => {
   const n = Math.round(Number(value))
@@ -192,14 +133,14 @@ async function handleCollect(req, res) {
     return
   }
 
-  await ensureData()
-  const index = records.findIndex((item) => item.id === record.id)
-  if (index >= 0) records[index] = { ...records[index], ...record }
-  else records.push(record)
-  if (records.length > 5000) records = records.slice(-5000)
-  const persisted = await saveRecords()
-
-  sendJson(res, 200, { ok: true, total: records.length, persisted })
+  let persisted = true
+  try {
+    database.saveLesson(record)
+  } catch (error) {
+    persisted = false
+    console.warn(`[db] 战报入库失败：${error?.message || error}`)
+  }
+  sendJson(res, 200, { ok: true, total: database.stats().lessons, persisted })
 }
 
 /* ------------------------------ AI 代理 ------------------------------ */
@@ -225,6 +166,7 @@ async function handleHealth(res) {
     version: '0.1.0',
     model: MODEL,
     baseUrl: BASE_URL,
+    database: { engine: 'SQLite', lessons: database.stats().lessons },
   })
 }
 
@@ -432,6 +374,9 @@ const server = createServer(async (req, res) => {
       await handleChat(req, res)
       return
     }
+    if (url.pathname === '/api/stats' && req.method === 'GET') {
+      return sendJson(res, 200, database.stats())
+    }
     if (url.pathname === '/api/collect' && req.method === 'POST') {
       await handleCollect(req, res)
       return
@@ -458,7 +403,7 @@ server.listen(PORT, process.env.HOST || undefined, () => {
   process.send?.({ ready: true })
   console.log(`笨蛋学生开窍了 已启动：http://localhost:${PORT}`)
   console.log(`AI 模式：${process.env.DEEPSEEK_API_KEY ? '已配置 Key' : '未配置 Key（自动离线 Mock）'} · 模型 ${MODEL}`)
-  console.log(`数据资产：${RECORDS_FILE}`)
+  console.log(`数据库：SQLite · ${database.file} · 已收录 ${database.stats().lessons} 节课堂`)
 })
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
