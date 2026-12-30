@@ -46,6 +46,9 @@ services:
       MYSQL_DATABASE: student
       MYSQL_USER: student
       MYSQL_PASSWORD: "${MYSQL_PASSWORD:?请在 .env 设置 MYSQL_PASSWORD}"
+    ports:
+      # 只绑本机回环：公网连不上，本地用 DBeaver 走 SSH 隧道连
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
