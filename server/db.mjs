@@ -1,67 +1,88 @@
-import { DatabaseSync } from 'node:sqlite'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import mysql from 'mysql2/promise'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * SQLite 数据库（Node 内置 node:sqlite，零第三方依赖）。
- * 每节课结束的战报收录到 lessons 表；旧版 records.jsonl 首次启动时自动迁移进来。
+ * MySQL 数据库：每节课结束的战报收录到 lessons 表。
+ * 连接信息全部来自环境变量（MYSQL_HOST / MYSQL_PORT / MYSQL_USER / MYSQL_PASSWORD / MYSQL_DATABASE），
+ * 密码只存在服务器 .env，不进代码仓库。旧版 records.jsonl 首次启动时自动迁移。
  */
-export function openDatabase(dataDir) {
-  mkdirSync(dataDir, { recursive: true })
-  const file = join(dataDir, 'student.db')
-  const db = new DatabaseSync(file)
-  db.exec(`
-    PRAGMA journal_mode = WAL;
+export async function openDatabase(dataDir) {
+  const pool = mysql.createPool({
+    host: process.env.MYSQL_HOST || '127.0.0.1',
+    port: Number(process.env.MYSQL_PORT || 3306),
+    user: process.env.MYSQL_USER || 'student',
+    password: process.env.MYSQL_PASSWORD || '',
+    database: process.env.MYSQL_DATABASE || 'student',
+    waitForConnections: true,
+    connectionLimit: 5,
+    charset: 'utf8mb4',
+  })
+
+  // MySQL 容器冷启动需要几秒，连接失败就重试，最多等约 60 秒
+  let lastError
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    try {
+      await pool.query('SELECT 1')
+      lastError = null
+      break
+    } catch (error) {
+      lastError = error
+      await new Promise(resolve => setTimeout(resolve, 2000))
+    }
+  }
+  if (lastError) throw lastError
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS lessons (
-      id TEXT PRIMARY KEY,
-      topic_id TEXT NOT NULL,
-      topic_title TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      topic_kind TEXT NOT NULL,
-      persona_id TEXT NOT NULL DEFAULT '',
-      persona_name TEXT NOT NULL DEFAULT '',
-      won INTEGER NOT NULL DEFAULT 0,
-      turns INTEGER NOT NULL DEFAULT 0,
-      unlock_turns TEXT NOT NULL DEFAULT '[]',
-      points TEXT NOT NULL DEFAULT '[]',
-      used_tool INTEGER NOT NULL DEFAULT 0,
-      best_quote TEXT NOT NULL DEFAULT '',
-      recap TEXT NOT NULL DEFAULT '',
-      grade TEXT NOT NULL DEFAULT 'B',
-      rating TEXT,
-      allow_collect INTEGER NOT NULL DEFAULT 1,
-      collected_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_lessons_topic ON lessons(topic_id);
-    CREATE INDEX IF NOT EXISTS idx_lessons_collected ON lessons(collected_at);
+      id VARCHAR(64) PRIMARY KEY,
+      topic_id VARCHAR(80) NOT NULL,
+      topic_title VARCHAR(80) NOT NULL,
+      subject VARCHAR(40) NOT NULL,
+      topic_kind VARCHAR(16) NOT NULL,
+      persona_id VARCHAR(24) NOT NULL DEFAULT '',
+      persona_name VARCHAR(24) NOT NULL DEFAULT '',
+      won TINYINT(1) NOT NULL DEFAULT 0,
+      turns INT NOT NULL DEFAULT 0,
+      unlock_turns JSON NOT NULL,
+      points JSON NOT NULL,
+      used_tool TINYINT(1) NOT NULL DEFAULT 0,
+      best_quote VARCHAR(400) NOT NULL DEFAULT '',
+      recap VARCHAR(600) NOT NULL DEFAULT '',
+      grade VARCHAR(4) NOT NULL DEFAULT 'B',
+      rating VARCHAR(8) NULL,
+      allow_collect TINYINT(1) NOT NULL DEFAULT 1,
+      collected_at DATETIME NOT NULL,
+      INDEX idx_lessons_topic (topic_id),
+      INDEX idx_lessons_collected (collected_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `)
 
-  const upsert = db.prepare(`
-    INSERT INTO lessons (id, topic_id, topic_title, subject, topic_kind, persona_id, persona_name,
-      won, turns, unlock_turns, points, used_tool, best_quote, recap, grade, rating, allow_collect, collected_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      topic_id = excluded.topic_id, topic_title = excluded.topic_title, subject = excluded.subject,
-      topic_kind = excluded.topic_kind, persona_id = excluded.persona_id, persona_name = excluded.persona_name,
-      won = excluded.won, turns = excluded.turns, unlock_turns = excluded.unlock_turns,
-      points = excluded.points, used_tool = excluded.used_tool, best_quote = excluded.best_quote,
-      recap = excluded.recap, grade = excluded.grade, rating = excluded.rating,
-      allow_collect = excluded.allow_collect, collected_at = excluded.collected_at
-  `)
-
-  function saveLesson(record) {
-    upsert.run(
+  async function saveLesson(record) {
+    await pool.query(`
+      INSERT INTO lessons (id, topic_id, topic_title, subject, topic_kind, persona_id, persona_name,
+        won, turns, unlock_turns, points, used_tool, best_quote, recap, grade, rating, allow_collect, collected_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE
+        topic_id = VALUES(topic_id), topic_title = VALUES(topic_title), subject = VALUES(subject),
+        topic_kind = VALUES(topic_kind), persona_id = VALUES(persona_id), persona_name = VALUES(persona_name),
+        won = VALUES(won), turns = VALUES(turns), unlock_turns = VALUES(unlock_turns),
+        points = VALUES(points), used_tool = VALUES(used_tool), best_quote = VALUES(best_quote),
+        recap = VALUES(recap), grade = VALUES(grade), rating = VALUES(rating),
+        allow_collect = VALUES(allow_collect), collected_at = VALUES(collected_at)
+    `, [
       record.id, record.topicId, record.topicTitle, record.subject, record.topicKind,
       record.personaId || '', record.personaName || '', record.won ? 1 : 0, record.turns,
       JSON.stringify(record.unlockTurns || []), JSON.stringify(record.points || []),
       record.usedTool ? 1 : 0, record.bestQuote || '', record.recap || '', record.grade,
-      record.rating || null, record.allowCollect ? 1 : 0, record.collectedAt,
-    )
+      record.rating || null, record.allowCollect ? 1 : 0,
+      new Date(record.collectedAt || Date.now()).toISOString().slice(0, 19).replace('T', ' '),
+    ])
   }
 
   // 旧版 JSONL 数据迁移：只在表为空且旧文件存在时执行一次
   const legacy = join(dataDir, 'records.jsonl')
-  const { n } = db.prepare('SELECT COUNT(*) AS n FROM lessons').get()
+  const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM lessons')
   if (n === 0 && existsSync(legacy)) {
     let migrated = 0
     for (const line of readFileSync(legacy, 'utf8').split(/\r?\n/)) {
@@ -69,31 +90,35 @@ export function openDatabase(dataDir) {
       try {
         const rec = JSON.parse(line)
         if (rec && typeof rec.id === 'string') {
-          saveLesson({ collectedAt: new Date().toISOString(), ...rec })
+          await saveLesson({ collectedAt: new Date().toISOString(), ...rec })
           migrated += 1
         }
       } catch { /* 跳过损坏的行 */ }
     }
-    if (migrated) console.log(`[db] 已从 records.jsonl 迁移 ${migrated} 条课堂记录到 SQLite`)
+    if (migrated) console.log(`[db] 已从 records.jsonl 迁移 ${migrated} 条课堂记录到 MySQL`)
   }
 
-  function stats() {
-    const total = db.prepare('SELECT COUNT(*) AS n FROM lessons').get().n
-    const wins = db.prepare('SELECT COUNT(*) AS n FROM lessons WHERE won = 1').get().n
-    const avg = db.prepare('SELECT AVG(turns) AS a FROM lessons WHERE won = 1').get().a
-    const byTopic = db.prepare(`
-      SELECT topic_title AS title, COUNT(*) AS games, SUM(won) AS wins
+  async function stats() {
+    const [[row]] = await pool.query(`
+      SELECT COUNT(*) AS lessons, COALESCE(SUM(won), 0) AS wins,
+             AVG(CASE WHEN won = 1 THEN turns END) AS avg_turns
+      FROM lessons
+    `)
+    const [byTopic] = await pool.query(`
+      SELECT topic_title AS title, COUNT(*) AS games, COALESCE(SUM(won), 0) AS wins
       FROM lessons GROUP BY topic_id, topic_title ORDER BY games DESC LIMIT 10
-    `).all().map(row => ({ title: row.title, games: row.games, wins: row.wins || 0 }))
+    `)
+    const lessons = Number(row.lessons)
+    const wins = Number(row.wins)
     return {
-      engine: 'SQLite',
-      lessons: total,
+      engine: 'MySQL',
+      lessons,
       wins,
-      winRate: total ? Math.round((wins / total) * 100) : 0,
-      avgTurnsToWin: avg ? Math.round(avg * 10) / 10 : null,
-      byTopic,
+      winRate: lessons ? Math.round((wins / lessons) * 100) : 0,
+      avgTurnsToWin: row.avg_turns ? Math.round(Number(row.avg_turns) * 10) / 10 : null,
+      byTopic: byTopic.map(item => ({ title: item.title, games: Number(item.games), wins: Number(item.wins) })),
     }
   }
 
-  return { file, saveLesson, stats, close: () => db.close() }
+  return { pool, saveLesson, stats, close: () => pool.end() }
 }

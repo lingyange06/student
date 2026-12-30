@@ -14,7 +14,7 @@ loadEnv(join(root, '.env'))
 
 const DIST = join(root, 'dist')
 const DATA_DIR = join(root, 'server', 'data')
-const database = openDatabase(DATA_DIR)
+const database = await openDatabase(DATA_DIR)
 const PORT = Number(process.env.PORT || 5181)
 const BASE_URL = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '')
 const MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
@@ -135,12 +135,12 @@ async function handleCollect(req, res) {
 
   let persisted = true
   try {
-    database.saveLesson(record)
+    await database.saveLesson(record)
   } catch (error) {
     persisted = false
     console.warn(`[db] 战报入库失败：${error?.message || error}`)
   }
-  sendJson(res, 200, { ok: true, total: database.stats().lessons, persisted })
+  sendJson(res, 200, { ok: true, total: (await database.stats()).lessons, persisted })
 }
 
 /* ------------------------------ AI 代理 ------------------------------ */
@@ -166,7 +166,7 @@ async function handleHealth(res) {
     version: '0.1.0',
     model: MODEL,
     baseUrl: BASE_URL,
-    database: { engine: 'SQLite', lessons: database.stats().lessons },
+    database: { engine: 'MySQL', lessons: (await database.stats()).lessons },
   })
 }
 
@@ -375,7 +375,7 @@ const server = createServer(async (req, res) => {
       return
     }
     if (url.pathname === '/api/stats' && req.method === 'GET') {
-      return sendJson(res, 200, database.stats())
+      return sendJson(res, 200, await database.stats())
     }
     if (url.pathname === '/api/collect' && req.method === 'POST') {
       await handleCollect(req, res)
@@ -399,11 +399,11 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(PORT, process.env.HOST || undefined, () => {
+server.listen(PORT, process.env.HOST || undefined, async () => {
   process.send?.({ ready: true })
   console.log(`笨蛋学生开窍了 已启动：http://localhost:${PORT}`)
   console.log(`AI 模式：${process.env.DEEPSEEK_API_KEY ? '已配置 Key' : '未配置 Key（自动离线 Mock）'} · 模型 ${MODEL}`)
-  console.log(`数据库：SQLite · ${database.file} · 已收录 ${database.stats().lessons} 节课堂`)
+  console.log(`数据库：MySQL · ${process.env.MYSQL_DATABASE || 'student'} 库 · 已收录 ${(await database.stats()).lessons} 节课堂`)
 })
 
 for (const signal of ['SIGTERM', 'SIGINT']) {

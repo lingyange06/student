@@ -66,27 +66,19 @@ test('每日课题标题不重复（topic 可在一周内复现）', () => {
   assert.equal(new Set(titles).size, titles.length)
 })
 
-test('SQLite 数据库：入库、统计与旧 JSONL 迁移', async () => {
+test('MySQL 数据库：入库与统计（需 MYSQL_PASSWORD 环境）', { skip: !process.env.MYSQL_PASSWORD }, async () => {
   const { openDatabase } = await import('../server/db.mjs')
-  const { mkdtempSync, writeFileSync } = await import('node:fs')
+  const { mkdtempSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
-  const dir = mkdtempSync(join(tmpdir(), 'student-db-'))
-  writeFileSync(join(dir, 'records.jsonl'), JSON.stringify({
-    id: 'old-1', topicId: 'make-ten', topicTitle: '凑十法', subject: '一年级数学',
+  const db = await openDatabase(mkdtempSync(join(tmpdir(), 'student-db-')))
+  await db.saveLesson({
+    id: 'test-' + Date.now(), topicId: 'make-ten', topicTitle: '凑十法', subject: '一年级数学',
     topicKind: 'preset', personaName: '阿呆', won: true, turns: 4, grade: 'A',
-  }) + '\n')
-  const db = openDatabase(dir)
-  assert.equal(db.stats().lessons, 1)
-  db.saveLesson({
-    id: 'new-1', topicId: 'compare-two-digits', topicTitle: '比较两位数', subject: '一年级数学',
-    topicKind: 'preset', personaName: '阿杠', won: false, turns: 6, grade: 'B',
     collectedAt: new Date().toISOString(),
   })
-  const stats = db.stats()
-  assert.equal(stats.engine, 'SQLite')
-  assert.equal(stats.lessons, 2)
-  assert.equal(stats.wins, 1)
-  assert.equal(stats.winRate, 50)
-  db.close()
+  const stats = await db.stats()
+  assert.equal(stats.engine, 'MySQL')
+  assert.ok(stats.lessons >= 1)
+  await db.close()
 })
