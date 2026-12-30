@@ -17,6 +17,8 @@ export async function openDatabase(dataDir) {
     waitForConnections: true,
     connectionLimit: 5,
     charset: 'utf8mb4',
+    // Docker 内网连接，允许取回 RSA 公钥完成 caching_sha2_password 认证
+    allowPublicKeyRetrieval: true,
   })
 
   // MySQL 容器冷启动需要几秒，连接失败就重试，最多等约 60 秒
