@@ -8,6 +8,21 @@ import { join } from 'node:path'
  * 密码只存在服务器 .env，不进代码仓库。旧版 records.jsonl 首次启动时自动迁移。
  */
 export async function openDatabase(dataDir) {
+  // 本地开发没配 MySQL 时降级为内存统计，课堂照常跑；服务器上配了密码走真库
+  if (!process.env.MYSQL_PASSWORD) {
+    console.warn('[db] 未配置 MYSQL_PASSWORD，本地模式：战报只记内存，不入库')
+    const memory = []
+    return {
+      saveLesson: async record => { memory.push(record) },
+      stats: async () => ({
+        engine: 'MySQL（本地未连接）', lessons: memory.length,
+        wins: memory.filter(r => r.won).length,
+        winRate: memory.length ? Math.round(memory.filter(r => r.won).length / memory.length * 100) : 0,
+        avgTurnsToWin: null, byTopic: [],
+      }),
+      close: async () => {},
+    }
+  }
   const pool = mysql.createPool({
     host: process.env.MYSQL_HOST || '127.0.0.1',
     port: Number(process.env.MYSQL_PORT || 3306),
